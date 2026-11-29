@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useApiToken } from "../auth/authHelpers";
 import { API_BASE_URL } from "../auth/msalConfig";
-import "./NotificationToasts.css";
+import { BellIcon } from "lucide-react";
 
 // ============================================================
 //  Avisos en pantalla enviados por ms-notifications (SSE).
@@ -67,10 +67,17 @@ export default function NotificationToasts() {
     }, []);
 
     return (
-        <div className="toasts" aria-live="polite">
+        <div className="pointer-events-none fixed right-4 bottom-4 z-50 flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2" aria-live="polite">
             {toasts.map((t) => (
-                <div key={t.id} className="toast" role="status">
-                    <span>{t.content}</span> <Link to="/orders">Ver pedidos</Link>
+                <div key={t.id} role="status"
+                    className="pointer-events-auto flex items-start gap-3 rounded-xl border bg-popover p-3 text-sm text-popover-foreground shadow-lg animate-in fade-in-0 slide-in-from-bottom-2">
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
+                        <BellIcon className="size-3.5" />
+                    </span>
+                    <div className="flex flex-1 flex-col gap-1">
+                        <span>{t.content}</span>
+                        <Link to="/orders" className="w-fit font-medium text-primary underline-offset-4 hover:underline">Ver pedidos</Link>
+                    </div>
                 </div>
             ))}
         </div>
