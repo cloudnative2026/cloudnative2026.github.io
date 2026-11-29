@@ -12,7 +12,7 @@ export default function Stepper({ value, max, label, disabled, minOne, onSet, on
     onIncrement: () => void;
 }) {
     return (
-        <div className="inline-flex h-8 items-center rounded-lg border border-input bg-background dark:bg-input/30">
+        <div className="inline-flex h-8 items-center rounded-lg border border-input bg-background">
             <Button type="button" variant="ghost" size="icon-sm" aria-label="Quitar uno"
                 disabled={disabled || (minOne && value <= 1)} onClick={() => onSet(value - 1)}>
                 <MinusIcon />
