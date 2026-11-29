@@ -11,7 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { EmptyState, Page, PageHeader, PageStatus } from "@/components/layout";
+import { ActionError, EmptyState, Page, PageHeader, PageStatus } from "@/components/layout";
+import ConfirmDelete from "@/components/ConfirmDelete";
 
 // ============================================================
 //  Orders Page — all orders for Admin, own orders otherwise
@@ -41,6 +42,8 @@ export default function OrdersPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [updatingId, setUpdatingId] = useState<number | null>(null);
+    const [confirmId, setConfirmId] = useState<number | null>(null);
+    const [actionError, setActionError] = useState<string | null>(null);
 
     useEffect(() => {
         let cancelled = false;
@@ -69,27 +72,29 @@ export default function OrdersPage() {
 
     async function handleStatusChange(id: number, status: string) {
         setUpdatingId(id);
+        setActionError(null);
         try {
             const token = await getToken();
             const updated = await ordersApi.updateStatus(token, id, status);
             setOrders((prev) => prev.map((o) => (o.id === id ? updated : o)));
         } catch (err) {
-            alert(`No se pudo actualizar el estado: ${err}`);
+            setActionError(`No se pudo actualizar el estado: ${err}`);
         } finally {
             setUpdatingId(null);
         }
     }
 
     async function handleDelete(id: number) {
-        if (!confirm(`¿Eliminar el pedido #${id}?`)) return;
+        setConfirmId(null);
         setUpdatingId(id);
+        setActionError(null);
         try {
             const token = await getToken();
             await ordersApi.delete(token, id);
             setOrders((prev) => prev.filter((o) => o.id !== id));
             if (receiptOrderId === id) setReceiptOrderId(null);
         } catch (err) {
-            alert(`No se pudo eliminar el pedido: ${err}`);
+            setActionError(`No se pudo eliminar el pedido: ${err}`);
         } finally {
             setUpdatingId(null);
         }
@@ -108,6 +113,7 @@ export default function OrdersPage() {
                     Tu cuenta no proporciona un correo para los avisos de estado. Puedes seguir consultando tus pedidos aquí.
                 </AlertDescription>
             </Alert>}
+            {actionError && <ActionError message={actionError} onDismiss={() => setActionError(null)} />}
             {orders.length === 0 ? (
                 <EmptyState icon={<ReceiptIcon />} title="Aún no hay pedidos">
                     <Button asChild className="mt-2"><Link to="/catalog">Ir al catálogo</Link></Button>
@@ -176,7 +182,7 @@ export default function OrdersPage() {
                                             variant="destructive"
                                             size="sm"
                                             disabled={updatingId === o.id}
-                                            onClick={() => handleDelete(o.id)}
+                                            onClick={() => setConfirmId(o.id)}
                                         >
                                             <Trash2Icon />Eliminar
                                         </Button>
@@ -189,6 +195,9 @@ export default function OrdersPage() {
             )}
             {receiptOrderId !== null && <OrderReceipt key={receiptOrderId} orderId={receiptOrderId}
                 onClose={() => setReceiptOrderId(null)} />}
+            <ConfirmDelete title={confirmId === null ? null : `¿Eliminar el pedido #${confirmId}?`}
+                onConfirm={() => { if (confirmId !== null) void handleDelete(confirmId); }}
+                onCancel={() => setConfirmId(null)} />
         </Page>
     );
 }

@@ -1,5 +1,7 @@
-import { AlertCircleIcon, Loader2Icon } from "lucide-react";
+import { AlertCircleIcon, Loader2Icon, XIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
 // Shared page scaffolding: width, header and the loading / error / empty states.
@@ -32,6 +34,18 @@ export function PageStatus({ error, children }: { error?: boolean; children: Rea
             {error ? <AlertCircleIcon className="size-4" /> : <Loader2Icon className="size-4 animate-spin" />}
             <span>{children}</span>
         </div>
+    );
+}
+
+export function ActionError({ message, onDismiss }: { message: string; onDismiss: () => void }) {
+    return (
+        <Alert variant="destructive" className="mb-4">
+            <AlertCircleIcon />
+            <AlertDescription>{message}</AlertDescription>
+            <AlertAction>
+                <Button type="button" variant="ghost" size="icon-xs" aria-label="Cerrar" onClick={onDismiss}><XIcon /></Button>
+            </AlertAction>
+        </Alert>
     );
 }
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useApiToken } from "../auth/authHelpers";
 import { catalogApi, type Product, type ProductRequest } from "../api/client";
-import { PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { AlertCircleIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -10,7 +10,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Page, PageHeader, PageStatus } from "@/components/layout";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ActionError, Page, PageHeader, PageStatus } from "@/components/layout";
+import ConfirmDelete from "@/components/ConfirmDelete";
 
 // ============================================================
 //  Products Admin Page — Admin only
@@ -32,6 +34,9 @@ export default function ProductsAdminPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
+    const [saveError, setSaveError] = useState<string | null>(null);
+    const [confirmId, setConfirmId] = useState<number | null>(null);
+    const [actionError, setActionError] = useState<string | null>(null);
 
     // null = create mode, number = edit mode (product id)
     const [editingId, setEditingId] = useState<number | null | "new">(null);
@@ -73,6 +78,7 @@ export default function ProductsAdminPage() {
 
     function closeModal() {
         setEditingId(null);
+        setSaveError(null);
     }
 
     function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
@@ -89,6 +95,7 @@ export default function ProductsAdminPage() {
     async function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
         setSaving(true);
+        setSaveError(null);
         try {
             const token = await getToken();
             if (editingId === "new") {
@@ -100,20 +107,21 @@ export default function ProductsAdminPage() {
             }
             closeModal();
         } catch (err) {
-            alert(`No se pudo guardar: ${err}`);
+            setSaveError(`No se pudo guardar: ${err}`);
         } finally {
             setSaving(false);
         }
     }
 
     async function handleDelete(id: number) {
-        if (!confirm(`¿Eliminar el producto #${id}?`)) return;
+        setConfirmId(null);
+        setActionError(null);
         try {
             const token = await getToken();
             await catalogApi.delete(token, id);
             setProducts((prev) => prev.filter((p) => p.id !== id));
         } catch (err) {
-            alert(`No se pudo eliminar: ${err}`);
+            setActionError(`No se pudo eliminar: ${err}`);
         }
     }
 
@@ -128,6 +136,7 @@ export default function ProductsAdminPage() {
                 </Button>
             </PageHeader>
 
+            {actionError && <ActionError message={actionError} onDismiss={() => setActionError(null)} />}
             <Card className="py-0">
                 <Table>
                     <TableHeader>
@@ -161,7 +170,7 @@ export default function ProductsAdminPage() {
                                         <Button type="button" variant="outline" size="sm" onClick={() => openEdit(p)}>
                                             <PencilIcon />Editar
                                         </Button>
-                                        <Button type="button" variant="destructive" size="sm" onClick={() => handleDelete(p.id)}>
+                                        <Button type="button" variant="destructive" size="sm" onClick={() => setConfirmId(p.id)}>
                                             <Trash2Icon />Eliminar
                                         </Button>
                                     </div>
@@ -210,6 +219,9 @@ export default function ProductsAdminPage() {
                                 className="size-4 accent-primary" />
                             Activo
                         </Label>
+                        {saveError && <Alert variant="destructive">
+                            <AlertCircleIcon /><AlertDescription>{saveError}</AlertDescription>
+                        </Alert>}
                         <DialogFooter>
                             <Button type="button" variant="outline" onClick={closeModal}>Cancelar</Button>
                             <Button type="submit" disabled={saving}>{saving ? "Guardando…" : "Guardar"}</Button>
@@ -217,6 +229,9 @@ export default function ProductsAdminPage() {
                     </form>
                 </DialogContent>
             </Dialog>
+            <ConfirmDelete title={confirmId === null ? null : `¿Eliminar el producto #${confirmId}?`}
+                onConfirm={() => { if (confirmId !== null) void handleDelete(confirmId); }}
+                onCancel={() => setConfirmId(null)} />
         </Page>
     );
 }
