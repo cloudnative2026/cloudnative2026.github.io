@@ -2,8 +2,17 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useIsAdmin, useApiToken } from "../auth/authHelpers";
 import { ordersApi, type Order } from "../api/client";
-import "./OrdersPage.css";
 import OrderReceipt from "../components/OrderReceipt";
+import { ChevronRightIcon, FileTextIcon, MailWarningIcon, ReceiptIcon, Trash2Icon } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ActionError, EmptyState, Page, PageHeader, PageStatus } from "@/components/layout";
+import ConfirmDelete from "@/components/ConfirmDelete";
 
 // ============================================================
 //  Orders Page — all orders for Admin, own orders otherwise
@@ -15,13 +24,13 @@ const TRANSITIONS: Record<string, string[]> = {
     EN_PREPARACION: ["DESPACHADO"], DESPACHADO: ["ENTREGADO"], ENTREGADO: [], CANCELADO: []
 };
 
-const STATUS: Record<string, { label: string; badge: string }> = {
-    CREADO: { label: "Creado", badge: "badge-accent" },
-    ACEPTADO: { label: "Aceptado", badge: "badge-accent" },
-    EN_PREPARACION: { label: "En preparación", badge: "badge-warning" },
-    DESPACHADO: { label: "Despachado", badge: "badge-warning" },
-    ENTREGADO: { label: "Entregado", badge: "badge-success" },
-    CANCELADO: { label: "Cancelado", badge: "badge-danger" }
+const STATUS: Record<string, { label: string; badge: "soft" | "warning" | "success" | "destructive" }> = {
+    CREADO: { label: "Creado", badge: "soft" },
+    ACEPTADO: { label: "Aceptado", badge: "soft" },
+    EN_PREPARACION: { label: "En preparación", badge: "warning" },
+    DESPACHADO: { label: "Despachado", badge: "warning" },
+    ENTREGADO: { label: "Entregado", badge: "success" },
+    CANCELADO: { label: "Cancelado", badge: "destructive" }
 };
 
 export default function OrdersPage() {
@@ -33,6 +42,8 @@ export default function OrdersPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [updatingId, setUpdatingId] = useState<number | null>(null);
+    const [confirmId, setConfirmId] = useState<number | null>(null);
+    const [actionError, setActionError] = useState<string | null>(null);
 
     useEffect(() => {
         let cancelled = false;
@@ -61,121 +72,132 @@ export default function OrdersPage() {
 
     async function handleStatusChange(id: number, status: string) {
         setUpdatingId(id);
+        setActionError(null);
         try {
             const token = await getToken();
             const updated = await ordersApi.updateStatus(token, id, status);
             setOrders((prev) => prev.map((o) => (o.id === id ? updated : o)));
         } catch (err) {
-            alert(`No se pudo actualizar el estado: ${err}`);
+            setActionError(`No se pudo actualizar el estado: ${err}`);
         } finally {
             setUpdatingId(null);
         }
     }
 
     async function handleDelete(id: number) {
-        if (!confirm(`¿Eliminar el pedido #${id}?`)) return;
+        setConfirmId(null);
         setUpdatingId(id);
+        setActionError(null);
         try {
             const token = await getToken();
             await ordersApi.delete(token, id);
             setOrders((prev) => prev.filter((o) => o.id !== id));
             if (receiptOrderId === id) setReceiptOrderId(null);
         } catch (err) {
-            alert(`No se pudo eliminar el pedido: ${err}`);
+            setActionError(`No se pudo eliminar el pedido: ${err}`);
         } finally {
             setUpdatingId(null);
         }
     }
 
-    if (loading) return <p className="page-status">Cargando pedidos…</p>;
-    if (error) return <p className="page-status error">Error: {error}</p>;
+    if (loading) return <PageStatus>Cargando pedidos…</PageStatus>;
+    if (error) return <PageStatus error>Error: {error}</PageStatus>;
 
     return (
-        <section className="page">
-            <div className="page-header">
-                <div>
-                    <h1>{isAdmin ? "Todos los pedidos" : "Mis pedidos"}</h1>
-                    <p className="page-subtitle">{orders.length} {orders.length === 1 ? "pedido" : "pedidos"}</p>
-                </div>
-            </div>
-            {emailAvailable === false && <p className="page-subtitle" role="status">
-                Tu cuenta no proporciona un correo para los avisos de estado. Puedes seguir consultando tus pedidos aquí.
-            </p>}
+        <Page>
+            <PageHeader title={isAdmin ? "Todos los pedidos" : "Mis pedidos"}
+                subtitle={`${orders.length} ${orders.length === 1 ? "pedido" : "pedidos"}`} />
+            {emailAvailable === false && <Alert role="status" className="mb-4">
+                <MailWarningIcon />
+                <AlertDescription>
+                    Tu cuenta no proporciona un correo para los avisos de estado. Puedes seguir consultando tus pedidos aquí.
+                </AlertDescription>
+            </Alert>}
+            {actionError && <ActionError message={actionError} onDismiss={() => setActionError(null)} />}
             {orders.length === 0 ? (
-                <div className="card empty-state">
-                    <h3>Aún no hay pedidos</h3>
-                    <Link to="/catalog" className="btn btn-primary">Ir al catálogo</Link>
-                </div>
+                <EmptyState icon={<ReceiptIcon />} title="Aún no hay pedidos">
+                    <Button asChild className="mt-2"><Link to="/catalog">Ir al catálogo</Link></Button>
+                </EmptyState>
             ) : (
-                <div className="card table-wrapper">
-                    <table className="table">
-                        <thead>
-                            <tr>
-                                <th>Pedido</th>
-                                {isAdmin && <th>Cliente</th>}
-                                <th>Estado</th>
-                                <th>Productos</th>
-                                <th>Fecha</th>
-                                <th className="num">Total</th>
-                                <th>Boleta</th>
-                                {isAdmin && <th className="num">Acciones</th>}
-                            </tr>
-                        </thead>
-                        <tbody>
+                <Card className="py-0">
+                    <Table>
+                        <TableHeader>
+                            <TableRow className="bg-muted/50 hover:bg-muted/50">
+                                <TableHead className="pl-4">Pedido</TableHead>
+                                {isAdmin && <TableHead>Cliente</TableHead>}
+                                <TableHead>Estado</TableHead>
+                                <TableHead>Productos</TableHead>
+                                <TableHead>Fecha</TableHead>
+                                <TableHead className="text-right">Total</TableHead>
+                                <TableHead>Boleta</TableHead>
+                                {isAdmin && <TableHead className="pr-4 text-right">Acciones</TableHead>}
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {orders.map((o) => (
-                                <tr key={o.id} className={updatingId === o.id ? "updating" : ""}>
-                                    <td className="order-id">#{o.id}</td>
-                                    {isAdmin && <td>{o.customerId}</td>}
-                                    <td>
-                                        {isAdmin ? <select
+                                <TableRow key={o.id} className={cn("align-top", updatingId === o.id && "opacity-50")}
+                                    data-state={receiptOrderId === o.id ? "selected" : undefined}>
+                                    <TableCell className="pl-4 font-medium tabular-nums">#{o.id}</TableCell>
+                                    {isAdmin && <TableCell className="text-muted-foreground tabular-nums">{o.customerId}</TableCell>}
+                                    <TableCell>
+                                        {isAdmin ? <NativeSelect
+                                            size="sm"
                                             value={o.status}
                                             disabled={updatingId === o.id || !TRANSITIONS[o.status]?.length}
                                             onChange={(e) => handleStatusChange(o.id, e.target.value)}
-                                            className="input status-select"
+                                            aria-label={`Estado del pedido #${o.id}`}
+                                            className="min-w-36"
                                         >
                                             {[o.status, ...(TRANSITIONS[o.status] ?? [])].map((s) => (
-                                                <option key={s} value={s}>{STATUS[s]?.label ?? s}</option>
+                                                <NativeSelectOption key={s} value={s}>{STATUS[s]?.label ?? s}</NativeSelectOption>
                                             ))}
-                                        </select> : <span className={`badge ${STATUS[o.status]?.badge ?? ""}`}>{STATUS[o.status]?.label ?? o.status}</span>}
-                                    </td>
-                                    <td>
-                                        <details className="order-items">
-                                            <summary>{o.items.reduce((n, i) => n + i.quantity, 0)} unidades</summary>
-                                            <ul>
-                                                {o.items.map(i => <li key={i.productId}>
+                                        </NativeSelect> : <Badge variant={STATUS[o.status]?.badge ?? "secondary"}>{STATUS[o.status]?.label ?? o.status}</Badge>}
+                                    </TableCell>
+                                    <TableCell>
+                                        <details className="group">
+                                            <summary className="flex cursor-pointer list-none items-center gap-1 text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+                                                <ChevronRightIcon className="size-3.5 transition-transform group-open:rotate-90" />
+                                                {o.items.reduce((n, i) => n + i.quantity, 0)} unidades
+                                            </summary>
+                                            <ul className="mt-2 flex min-w-48 flex-col gap-1 text-xs">
+                                                {o.items.map(i => <li key={i.productId} className="flex justify-between gap-4">
                                                     <span>{i.product?.name ?? `Producto #${i.productId}`}</span>
-                                                    <span>{i.quantity} × ${Number(i.unitPrice).toFixed(2)}</span>
+                                                    <span className="text-muted-foreground tabular-nums">{i.quantity} × ${Number(i.unitPrice).toFixed(2)}</span>
                                                 </li>)}
                                             </ul>
                                         </details>
-                                    </td>
-                                    <td>{new Date(o.createdAt).toLocaleDateString("es-CL")}</td>
-                                    <td className="num order-total">${o.totalAmount.toFixed(2)}</td>
-                                    <td><button type="button" className="btn btn-sm"
+                                    </TableCell>
+                                    <TableCell className="text-muted-foreground tabular-nums">{new Date(o.createdAt).toLocaleDateString("es-CL")}</TableCell>
+                                    <TableCell className="text-right font-semibold tabular-nums">${o.totalAmount.toFixed(2)}</TableCell>
+                                    <TableCell><Button type="button" size="sm"
+                                        variant={receiptOrderId === o.id ? "secondary" : "outline"}
                                         disabled={updatingId === o.id}
                                         onClick={() => setReceiptOrderId(o.id)}>
+                                        <FileTextIcon />
                                         {receiptOrderId === o.id ? "Boleta seleccionada" : "Generar / ver boleta"}
-                                    </button></td>
-                                    {isAdmin && <td>
-                                        <div className="actions">
-                                            <button
-                                                type="button"
-                                                className="btn btn-danger btn-sm"
-                                                disabled={updatingId === o.id}
-                                                onClick={() => handleDelete(o.id)}
-                                            >
-                                                Eliminar
-                                            </button>
-                                        </div>
-                                    </td>}
-                                </tr>
+                                    </Button></TableCell>
+                                    {isAdmin && <TableCell className="pr-4 text-right">
+                                        <Button
+                                            type="button"
+                                            variant="destructive"
+                                            size="sm"
+                                            disabled={updatingId === o.id}
+                                            onClick={() => setConfirmId(o.id)}
+                                        >
+                                            <Trash2Icon />Eliminar
+                                        </Button>
+                                    </TableCell>}
+                                </TableRow>
                             ))}
-                        </tbody>
-                    </table>
-                </div>
+                        </TableBody>
+                    </Table>
+                </Card>
             )}
             {receiptOrderId !== null && <OrderReceipt key={receiptOrderId} orderId={receiptOrderId}
                 onClose={() => setReceiptOrderId(null)} />}
-        </section>
+            <ConfirmDelete title={confirmId === null ? null : `¿Eliminar el pedido #${confirmId}?`}
+                onConfirm={() => { if (confirmId !== null) void handleDelete(confirmId); }}
+                onCancel={() => setConfirmId(null)} />
+        </Page>
     );
 }

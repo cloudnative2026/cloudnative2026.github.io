@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { ordersApi, type Receipt } from "../api/client";
 import { useApiToken } from "../auth/authHelpers";
+import { AlertCircleIcon, DownloadIcon, Loader2Icon, PrinterIcon, XIcon } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function OrderReceipt({ orderId, onClose }: { orderId: number; onClose: () => void }) {
     const getToken = useApiToken();
@@ -50,19 +55,32 @@ export default function OrderReceipt({ orderId, onClose }: { orderId: number; on
         link.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
-    return <section className="card receipt-panel" aria-labelledby="receipt-heading">
-        <div className="receipt-heading">
-            <div><h2 id="receipt-heading">Boleta del pedido #{orderId}</h2>
-                <p className="page-subtitle">Comprobante con el detalle y los precios de tu pedido.</p></div>
-            <button type="button" className="btn btn-sm" onClick={onClose}>Cerrar</button>
-        </div>
-        {error ? <div role="alert"><p>{error}</p><button type="button" className="btn btn-primary" onClick={retry}>Volver a consultar</button></div>
-            : receipt?.status !== "READY" ? <p role="status">Estamos preparando tu boleta. Aparecerá aquí automáticamente…</p>
-            : <><div className="receipt-actions">
-                <span className="badge badge-success">Disponible · {receipt.number}</span>
-                <button type="button" className="btn btn-sm" onClick={download}>Descargar boleta</button>
-                <button type="button" className="btn btn-primary btn-sm" onClick={() => frame.current?.contentWindow?.print()}>Imprimir / guardar PDF</button>
-            </div><iframe ref={frame} title={`Boleta del pedido ${orderId}`} srcDoc={receipt.html ?? ""}
-                sandbox="allow-same-origin allow-modals" className="receipt-preview" /></>}
-    </section>;
+    return <Card role="region" className="mt-6" aria-labelledby="receipt-heading">
+        <CardHeader className="border-b">
+            <CardTitle id="receipt-heading" className="text-lg">Boleta del pedido #{orderId}</CardTitle>
+            <CardDescription>Comprobante con el detalle y los precios de tu pedido.</CardDescription>
+            <CardAction>
+                <Button type="button" variant="ghost" size="icon-sm" aria-label="Cerrar" onClick={onClose}><XIcon /></Button>
+            </CardAction>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+            {error ? <Alert variant="destructive">
+                    <AlertCircleIcon />
+                    <AlertDescription className="flex flex-col items-start gap-3">
+                        <p>{error}</p>
+                        <Button type="button" onClick={retry}>Volver a consultar</Button>
+                    </AlertDescription>
+                </Alert>
+                : receipt?.status !== "READY" ? <p role="status" className="flex items-center gap-2 py-6 text-muted-foreground">
+                    <Loader2Icon className="size-4 animate-spin" />Estamos preparando tu boleta. Aparecerá aquí automáticamente…</p>
+                : <><div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="success">Disponible · {receipt.number}</Badge>
+                    <div className="ml-auto flex flex-wrap gap-2">
+                        <Button type="button" variant="outline" size="sm" onClick={download}><DownloadIcon />Descargar boleta</Button>
+                        <Button type="button" size="sm" onClick={() => frame.current?.contentWindow?.print()}><PrinterIcon />Imprimir / guardar PDF</Button>
+                    </div>
+                </div><iframe ref={frame} title={`Boleta del pedido ${orderId}`} srcDoc={receipt.html ?? ""}
+                    sandbox="allow-same-origin allow-modals" className="h-[36rem] w-full rounded-lg border bg-white" /></>}
+        </CardContent>
+    </Card>;
 }

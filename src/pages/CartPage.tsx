@@ -4,7 +4,13 @@ import { useMsal } from "@azure/msal-react";
 import { useCart } from "../cart/useCart";
 import { useApiToken } from "../auth/authHelpers";
 import { ordersApi, type Order } from "../api/client";
-import "./CartPage.css";
+import { AlertCircleIcon, ArrowLeftIcon, CheckIcon, ShoppingCartIcon, Trash2Icon } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+import { EmptyState, Page, PageHeader } from "@/components/layout";
+import Stepper from "@/components/Stepper";
 
 // The backend needs a positive int customerId; derive a stable one from the
 // Entra object id (FNV-1a, 31 bits). Ownership is enforced from the JWT, not this.
@@ -42,83 +48,82 @@ export default function CartPage() {
     }
 
     if (order) return (
-        <section className="page">
-            <div className="card empty-state cart-success">
-                <div className="cart-success-icon" aria-hidden="true">✓</div>
-                <h1>¡Pedido realizado!</h1>
-                <p role="status">Tu pedido <strong>#{order.id}</strong> por <strong>${order.totalAmount.toFixed(2)}</strong> fue creado.
+        <Page className="max-w-xl">
+            <EmptyState titleAs="h1" icon={<CheckIcon />} title="¡Pedido realizado!">
+                <p role="status" className="text-sm text-muted-foreground">Tu pedido <strong className="text-foreground">#{order.id}</strong> por <strong className="text-foreground">${order.totalAmount.toFixed(2)}</strong> fue creado.
                     Te avisaremos cuando cambie su estado.</p>
-                <div className="cart-success-actions">
-                    <Link to="/orders" className="btn btn-primary">Ver mis pedidos</Link>
-                    <Link to="/catalog" className="btn btn-secondary">Seguir comprando</Link>
+                <div className="mt-2 flex flex-wrap justify-center gap-2">
+                    <Button asChild><Link to="/orders">Ver mis pedidos</Link></Button>
+                    <Button asChild variant="outline"><Link to="/catalog">Seguir comprando</Link></Button>
                 </div>
-            </div>
-        </section>
+            </EmptyState>
+        </Page>
     );
 
     if (!cart.items.length) return (
-        <section className="page">
-            <div className="card empty-state">
-                <h1>Tu carrito está vacío</h1>
-                <p className="page-subtitle">Agrega productos desde el catálogo para hacer un pedido.</p>
-                <Link to="/catalog" className="btn btn-primary">Ir al catálogo</Link>
-            </div>
-        </section>
+        <Page className="max-w-xl">
+            <EmptyState titleAs="h1" icon={<ShoppingCartIcon />} title="Tu carrito está vacío">
+                <p className="text-sm text-muted-foreground">Agrega productos desde el catálogo para hacer un pedido.</p>
+                <Button asChild className="mt-2"><Link to="/catalog">Ir al catálogo</Link></Button>
+            </EmptyState>
+        </Page>
     );
 
     return (
-        <section className="page">
-            <div className="page-header">
-                <div>
-                    <h1>Carrito</h1>
-                    <p className="page-subtitle">{count} {count === 1 ? "producto" : "productos"}</p>
-                </div>
-                <Link to="/catalog" className="btn btn-ghost">← Seguir comprando</Link>
+        <Page>
+            <PageHeader title="Carrito" subtitle={`${count} ${count === 1 ? "producto" : "productos"}`}>
+                <Button asChild variant="ghost"><Link to="/catalog"><ArrowLeftIcon />Seguir comprando</Link></Button>
+            </PageHeader>
+            {error && <Alert variant="destructive" className="mb-4"><AlertCircleIcon /><AlertDescription>{error}</AlertDescription></Alert>}
+            <div className="grid items-start gap-6 lg:grid-cols-[1fr_20rem]">
+                <Card className="py-0">
+                    <ul className="divide-y">
+                        {cart.items.map(({ product, quantity }) => {
+                            const max = Math.min(product.stock, 100000);
+                            return (
+                                <li key={product.id} className="flex flex-wrap items-center gap-4 p-4">
+                                    <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted">
+                                        {product.imageUrl
+                                            ? <img src={product.imageUrl} alt="" className="size-full object-cover" />
+                                            : <span aria-hidden="true" className="text-xl font-semibold text-muted-foreground/60">{product.name.charAt(0)}</span>}
+                                    </div>
+                                    <div className="min-w-0 flex-1">
+                                        <h3 className="truncate font-medium">{product.name}</h3>
+                                        <p className="text-sm text-muted-foreground tabular-nums">${product.price.toFixed(2)} c/u</p>
+                                        <Button type="button" variant="link" size="xs" className="h-auto px-0 text-muted-foreground hover:text-destructive"
+                                            disabled={saving} onClick={() => cart.quantity(product.id, 0)}>
+                                            <Trash2Icon />Quitar
+                                        </Button>
+                                    </div>
+                                    <Stepper value={quantity} max={max} label={`Cantidad de ${product.name}`} disabled={saving} minOne
+                                        onSet={n => cart.quantity(product.id, n)} onIncrement={() => cart.quantity(product.id, quantity + 1)} />
+                                    <span className="w-24 text-right font-semibold tabular-nums">${(product.price * quantity).toFixed(2)}</span>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </Card>
+                <Card className="lg:sticky lg:top-20">
+                    <CardHeader><CardTitle>Resumen</CardTitle></CardHeader>
+                    <CardContent className="flex flex-col gap-3 text-sm">
+                        <div className="flex justify-between text-muted-foreground">
+                            <span>Subtotal ({count})</span>
+                            <span className="tabular-nums">${total.toFixed(2)}</span>
+                        </div>
+                        <Separator />
+                        <div className="flex justify-between text-base font-semibold">
+                            <span>Total estimado</span>
+                            <span className="tabular-nums">${total.toFixed(2)}</span>
+                        </div>
+                        <p className="text-xs text-muted-foreground">El precio final se calcula al confirmar el pedido.</p>
+                    </CardContent>
+                    <CardFooter>
+                        <Button type="button" size="lg" className="h-10 w-full" disabled={saving} onClick={checkout}>
+                            {saving ? "Enviando pedido…" : "Hacer pedido"}
+                        </Button>
+                    </CardFooter>
+                </Card>
             </div>
-            {error && <p className="alert-error" role="alert">{error}</p>}
-            <div className="cart-layout">
-                <ul className="card cart-lines">
-                    {cart.items.map(({ product, quantity }) => {
-                        const max = Math.min(product.stock, 100000);
-                        return (
-                            <li key={product.id} className="cart-line">
-                                <div className="cart-line-img">
-                                    {product.imageUrl
-                                        ? <img src={product.imageUrl} alt="" />
-                                        : <span aria-hidden="true">{product.name.charAt(0)}</span>}
-                                </div>
-                                <div className="cart-line-info">
-                                    <h3>{product.name}</h3>
-                                    <p className="page-subtitle">${product.price.toFixed(2)} c/u</p>
-                                    <button type="button" className="cart-line-remove" disabled={saving} onClick={() => cart.quantity(product.id, 0)}>Quitar</button>
-                                </div>
-                                <div className="stepper">
-                                    <button type="button" aria-label="Quitar uno" disabled={saving || quantity <= 1} onClick={() => cart.quantity(product.id, quantity - 1)}>−</button>
-                                    <input type="number" aria-label={`Cantidad de ${product.name}`} min="1" max={max} value={quantity} disabled={saving}
-                                        onChange={e => Number(e.target.value) >= 1 && cart.quantity(product.id, Number(e.target.value))} />
-                                    <button type="button" aria-label="Agregar uno" disabled={saving || quantity >= max} onClick={() => cart.quantity(product.id, quantity + 1)}>+</button>
-                                </div>
-                                <span className="cart-line-total">${(product.price * quantity).toFixed(2)}</span>
-                            </li>
-                        );
-                    })}
-                </ul>
-                <aside className="card cart-summary">
-                    <h3>Resumen</h3>
-                    <div className="cart-summary-row">
-                        <span>Subtotal ({count})</span>
-                        <span>${total.toFixed(2)}</span>
-                    </div>
-                    <div className="cart-summary-row cart-summary-total">
-                        <span>Total estimado</span>
-                        <span>${total.toFixed(2)}</span>
-                    </div>
-                    <p className="cart-summary-note">El precio final se calcula al confirmar el pedido.</p>
-                    <button type="button" className="btn btn-primary btn-lg btn-block" disabled={saving} onClick={checkout}>
-                        {saving ? "Enviando pedido…" : "Hacer pedido"}
-                    </button>
-                </aside>
-            </div>
-        </section>
+        </Page>
     );
 }

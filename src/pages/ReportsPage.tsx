@@ -5,7 +5,12 @@ import SalesChart from "../components/reports/SalesChart";
 import LeadTimeChart from "../components/reports/LeadTimeChart";
 import TopProductsChart from "../components/reports/TopProductsChart";
 import { hours, money } from "../components/reports/format";
-import "./ReportsPage.css";
+import { AlertCircleIcon, RefreshCwIcon } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Page, PageHeader, PageStatus } from "@/components/layout";
 
 // ============================================================
 //  Reports Page (Admin) — KPIs fed by Kafka through ms-report
@@ -49,48 +54,58 @@ export default function ReportsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [days, reload]);
 
-    if (!data && error) return <p className="page-status error">Error: {error}</p>;
-    if (!data) return <p className="page-status">Cargando reportes…</p>;
+    if (!data && error) return <PageStatus error>Error: {error}</PageStatus>;
+    if (!data) return <PageStatus>Cargando reportes…</PageStatus>;
     const k = data.kpis;
 
+    const kpis: [string, string][] = [
+        ["Pedidos", String(k.orders)],
+        ["Ticket promedio", money(k.averageTicket)],
+        ["Lead time promedio", hours(k.averageLeadTimeHours)],
+        ["Entregados", String(k.deliveredOrders)],
+        ["Cancelados", String(k.cancelledOrders)]
+    ];
+
     return (
-        <section className="page">
-            <div className="page-header">
-                <div>
-                    <h1>Reportes</h1>
-                    <p className="page-subtitle">
-                        Actualizado {new Date(data.generatedAt).toLocaleTimeString("es-CL")} · se actualiza cada 30 s
-                    </p>
-                </div>
-                <div className="reports-filters">
-                    <select className="input" value={days} aria-label="Período"
-                        onChange={(e) => setDays(Number(e.target.value))}>
-                        {RANGES.map(d => <option key={d} value={d}>Últimos {d} días</option>)}
-                    </select>
-                    <button type="button" className="btn btn-secondary" onClick={() => setReload(n => n + 1)}>
-                        Actualizar
-                    </button>
-                </div>
-            </div>
-            {error && <p className="alert-error" role="alert">No se pudo actualizar: {error}</p>}
+        <Page>
+            <PageHeader title="Reportes"
+                subtitle={`Actualizado ${new Date(data.generatedAt).toLocaleTimeString("es-CL")} · se actualiza cada 30 s`}>
+                <ToggleGroup type="single" variant="outline" size="sm" value={String(days)} aria-label="Período"
+                    onValueChange={(v) => { if (v) setDays(Number(v)); }}>
+                    {RANGES.map(d => <ToggleGroupItem key={d} value={String(d)} className="px-3"
+                        aria-label={`Últimos ${d} días`}>{d} días</ToggleGroupItem>)}
+                </ToggleGroup>
+                <Button type="button" variant="outline" size="sm" onClick={() => setReload(n => n + 1)}>
+                    <RefreshCwIcon />Actualizar
+                </Button>
+            </PageHeader>
+            {error && <Alert variant="destructive" className="mb-4">
+                <AlertCircleIcon /><AlertDescription>No se pudo actualizar: {error}</AlertDescription>
+            </Alert>}
 
-            <div className="kpi-grid">
-                <div className="card kpi kpi-hero">
-                    <span className="kpi-label">Ventas</span>
-                    <span className="kpi-value">{money(k.revenue)}</span>
-                </div>
-                <div className="card kpi"><span className="kpi-label">Pedidos</span><span className="kpi-value">{k.orders}</span></div>
-                <div className="card kpi"><span className="kpi-label">Ticket promedio</span><span className="kpi-value">{money(k.averageTicket)}</span></div>
-                <div className="card kpi"><span className="kpi-label">Lead time promedio</span><span className="kpi-value">{hours(k.averageLeadTimeHours)}</span></div>
-                <div className="card kpi"><span className="kpi-label">Entregados</span><span className="kpi-value">{k.deliveredOrders}</span></div>
-                <div className="card kpi"><span className="kpi-label">Cancelados</span><span className="kpi-value">{k.cancelledOrders}</span></div>
+            <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-7">
+                <Card className="col-span-full justify-center bg-primary text-primary-foreground ring-0 lg:col-span-2">
+                    <CardContent className="flex flex-col gap-1">
+                        <span className="text-sm text-primary-foreground/80">Ventas</span>
+                        <span className="text-3xl font-semibold tracking-tight tabular-nums">{money(k.revenue)}</span>
+                        <span className="text-xs text-primary-foreground/70">Últimos {days} días</span>
+                    </CardContent>
+                </Card>
+                {kpis.map(([label, value]) => (
+                    <Card key={label} size="sm">
+                        <CardContent className="flex flex-col gap-1">
+                            <span className="text-xs text-muted-foreground">{label}</span>
+                            <span className="text-2xl font-semibold tracking-tight tabular-nums">{value}</span>
+                        </CardContent>
+                    </Card>
+                ))}
             </div>
 
-            <div className="chart-grid">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,30rem),1fr))] gap-4">
                 <SalesChart data={data.sales} />
                 <LeadTimeChart data={data.leadTime} />
                 <TopProductsChart data={data.topProducts} />
             </div>
-        </section>
+        </Page>
     );
 }

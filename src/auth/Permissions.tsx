@@ -3,6 +3,7 @@ import { useMsal } from "@azure/msal-react";
 import { useApiToken } from "./authHelpers";
 
 import { PermissionsContext } from "./permissionsContext";
+import { PageStatus } from "../components/layout";
 export function PermissionsProvider({ children }: { children: React.ReactNode }) {
     const getToken = useApiToken();
     const { accounts } = useMsal();
@@ -20,9 +21,9 @@ export function PermissionsProvider({ children }: { children: React.ReactNode })
     // The provider is keyed by account; acquire the API roles once per session.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [accountId]);
-    if (!state) return <p className="page-status">Cargando permisos…</p>;
-    if (state.error) return <p className="page-status error" role="alert">{state.error}</p>;
+    if (!state) return <PageStatus>Cargando permisos…</PageStatus>;
+    if (state.error) return <PageStatus error>{state.error}</PageStatus>;
     if (!state.roles.some(r => ["Admin", "Operador", "Cliente"].includes(r)))
-        return <p className="page-status">Tu cuenta no tiene permisos para acceder a la tienda.</p>;
+        return <PageStatus error>Tu cuenta no tiene permisos para acceder a la tienda.</PageStatus>;
     return <PermissionsContext.Provider value={state.roles}>{children}</PermissionsContext.Provider>;
 }
