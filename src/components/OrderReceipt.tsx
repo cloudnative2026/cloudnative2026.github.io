@@ -24,7 +24,8 @@ export default function OrderReceipt({ orderId, onClose }: { orderId: number; on
                 const result = request ? await ordersApi.requestReceipt(token, orderId) : await ordersApi.getReceipt(token, orderId);
                 if (cancelled) return;
                 setReceipt(result);
-                if (result.status === "PENDING") {
+                if (result.status === "FAILED") setError("No pudimos generar la boleta de este pedido.");
+                else if (result.status === "PENDING") {
                     if (++polls >= 60) setError("La boleta sigue pendiente. Puedes consultar nuevamente en unos momentos.");
                     else timer = setTimeout(() => { void poll(false); }, 2000);
                 }

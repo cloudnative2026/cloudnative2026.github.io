@@ -81,7 +81,7 @@ export const catalogApi = {
         apiFetch<Product>(`/api/v1/catalog/${id}`, token),
 
     create: (token: string, body: ProductRequest) =>
-        apiFetch<Product>("/api/v1/catalog/", token, {
+        apiFetch<Product>("/api/v1/catalog", token, {
             method: "POST",
             body: JSON.stringify(body)
         }),
@@ -104,7 +104,7 @@ export const catalogApi = {
 
 export interface Receipt {
     orderId: number;
-    status: "NOT_REQUESTED" | "PENDING" | "READY";
+    status: "NOT_REQUESTED" | "PENDING" | "READY" | "FAILED";
     number: string | null;
     requestedAt: string | null;
     generatedAt: string | null;

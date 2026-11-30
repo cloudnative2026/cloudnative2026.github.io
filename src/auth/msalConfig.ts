@@ -61,4 +61,4 @@ export const apiRequest: SilentRequest = {
 
 // Cuando corre a través de Nginx (compose.yml, puerto 5173), las llamadas a /api/...
 // se redirigen automáticamente a ms-catalog, ms-orders o ms-notifications según la ruta.
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "https://38lhfkxrxk.execute-api.us-east-1.amazonaws.com/";
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "https://7xfp5l3p75.execute-api.us-east-1.amazonaws.com//";
