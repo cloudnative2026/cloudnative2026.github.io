@@ -11,13 +11,15 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { ActionError, Page, PageHeader, PageStatus, TableSkeleton } from "@/components/layout";
+import { ActionError, Page, PageHeader, PageStatus, Pagination, TableSkeleton } from "@/components/layout";
 import ConfirmDelete from "@/components/ConfirmDelete";
 
 // ============================================================
 //  Products Admin Page — Admin only
 //  Lists all products with edit (PUT) and delete (DELETE).
 // ============================================================
+
+const PAGE_SIZE = 10;
 
 const EMPTY_FORM: ProductRequest = {
     name: "",
@@ -37,6 +39,7 @@ export default function ProductsAdminPage() {
     const [saveError, setSaveError] = useState<string | null>(null);
     const [confirmId, setConfirmId] = useState<number | null>(null);
     const [actionError, setActionError] = useState<string | null>(null);
+    const [page, setPage] = useState(0);
 
     // null = create mode, number = edit mode (product id)
     const [editingId, setEditingId] = useState<number | null | "new">(null);
@@ -128,6 +131,10 @@ export default function ProductsAdminPage() {
     if (loading) return <Page><PageHeader title="Productos" subtitle="Cargando…" /><TableSkeleton columns={6} /></Page>;
     if (error) return <PageStatus error>Error: {error}</PageStatus>;
 
+    // Clamped so deleting the last product of the last page falls back to the previous one.
+    const current = Math.min(page, Math.max(0, Math.ceil(products.length / PAGE_SIZE) - 1));
+    const first = current * PAGE_SIZE;
+
     return (
         <Page>
             <PageHeader title="Productos" subtitle={`${products.length} productos en el catálogo`}>
@@ -150,7 +157,7 @@ export default function ProductsAdminPage() {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {products.map((p) => (
+                        {products.slice(first, first + PAGE_SIZE).map((p) => (
                             <TableRow key={p.id}>
                                 <TableCell className="pl-4 text-muted-foreground tabular-nums">{p.id}</TableCell>
                                 <TableCell>
@@ -180,6 +187,7 @@ export default function ProductsAdminPage() {
                     </TableBody>
                 </Table>
             </Card>
+            <Pagination page={current} pageSize={PAGE_SIZE} total={products.length} noun="productos" onChange={setPage} />
 
             <Dialog open={editingId !== null} onOpenChange={(open) => { if (!open) closeModal(); }}>
                 <DialogContent className="sm:max-w-lg" aria-describedby={undefined}>
