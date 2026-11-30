@@ -81,7 +81,7 @@ export const catalogApi = {
         apiFetch<Product>(`/api/v1/catalog/${id}`, token),
 
     create: (token: string, body: ProductRequest) =>
-        apiFetch<Product>("/api/v1/catalog/", token, {
+        apiFetch<Product>("/api/v1/catalog", token, {
             method: "POST",
             body: JSON.stringify(body)
         }),
