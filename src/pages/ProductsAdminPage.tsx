@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { ActionError, Page, PageHeader, PageStatus } from "@/components/layout";
+import { ActionError, Page, PageHeader, PageStatus, TableSkeleton } from "@/components/layout";
 import ConfirmDelete from "@/components/ConfirmDelete";
 
 // ============================================================
@@ -125,7 +125,7 @@ export default function ProductsAdminPage() {
         }
     }
 
-    if (loading) return <PageStatus>Cargando productos…</PageStatus>;
+    if (loading) return <Page><PageHeader title="Productos" subtitle="Cargando…" /><TableSkeleton columns={6} /></Page>;
     if (error) return <PageStatus error>Error: {error}</PageStatus>;
 
     return (

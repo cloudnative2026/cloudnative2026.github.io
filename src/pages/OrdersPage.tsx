@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ActionError, EmptyState, Page, PageHeader, PageStatus } from "@/components/layout";
+import { ActionError, EmptyState, Page, PageHeader, PageStatus, TableSkeleton } from "@/components/layout";
 import ConfirmDelete from "@/components/ConfirmDelete";
 
 // ============================================================
@@ -100,7 +100,10 @@ export default function OrdersPage() {
         }
     }
 
-    if (loading) return <PageStatus>Cargando pedidos…</PageStatus>;
+    if (loading) return <Page>
+        <PageHeader title={isAdmin ? "Todos los pedidos" : "Mis pedidos"} subtitle="Cargando…" />
+        <TableSkeleton columns={isAdmin ? 8 : 6} />
+    </Page>;
     if (error) return <PageStatus error>Error: {error}</PageStatus>;
 
     return (

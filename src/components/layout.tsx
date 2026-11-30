@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 
 // Shared page scaffolding: width, header and the loading / error / empty states.
 
@@ -34,6 +35,23 @@ export function PageStatus({ error, children }: { error?: boolean; children: Rea
             {error ? <AlertCircleIcon className="size-4" /> : <Loader2Icon className="size-4 animate-spin" />}
             <span>{children}</span>
         </div>
+    );
+}
+
+// Placeholder for a table while its rows load; the top bar stands in for the TableHeader.
+export function TableSkeleton({ columns, rows = 6 }: { columns: number; rows?: number }) {
+    return (
+        <Card role="status" className="gap-0 py-0">
+            <span className="sr-only">Cargando…</span>
+            <div className="h-10 border-b bg-muted/50" />
+            <div className="divide-y">
+                {Array.from({ length: rows }, (_, r) => (
+                    <div key={r} className="flex items-center gap-6 px-4 py-3.5">
+                        {Array.from({ length: columns }, (_, c) => <Skeleton key={c} className="h-4 flex-1" />)}
+                    </div>
+                ))}
+            </div>
+        </Card>
     );
 }
 
