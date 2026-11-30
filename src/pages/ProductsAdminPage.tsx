@@ -1,23 +1,26 @@
 import { useEffect, useState } from "react";
 import { useApiToken } from "../auth/authHelpers";
 import { catalogApi, type Product, type ProductRequest } from "../api/client";
-import { AlertCircleIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { AlertCircleIcon, PencilIcon, PlusIcon, SearchXIcon, Trash2Icon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { ActionError, Page, PageHeader, PageStatus, TableSkeleton } from "@/components/layout";
+import { ActionError, EmptyState, Page, PageHeader, PageStatus, Pagination, SearchInput, TableSkeleton } from "@/components/layout";
 import ConfirmDelete from "@/components/ConfirmDelete";
 
 // ============================================================
 //  Products Admin Page — Admin only
 //  Lists all products with edit (PUT) and delete (DELETE).
 // ============================================================
+
+const PAGE_SIZE = 10;
 
 const EMPTY_FORM: ProductRequest = {
     name: "",
@@ -37,6 +40,9 @@ export default function ProductsAdminPage() {
     const [saveError, setSaveError] = useState<string | null>(null);
     const [confirmId, setConfirmId] = useState<number | null>(null);
     const [actionError, setActionError] = useState<string | null>(null);
+    const [page, setPage] = useState(0);
+    const [search, setSearch] = useState("");
+    const [active, setActive] = useState("");
 
     // null = create mode, number = edit mode (product id)
     const [editingId, setEditingId] = useState<number | null | "new">(null);
@@ -128,6 +134,13 @@ export default function ProductsAdminPage() {
     if (loading) return <Page><PageHeader title="Productos" subtitle="Cargando…" /><TableSkeleton columns={6} /></Page>;
     if (error) return <PageStatus error>Error: {error}</PageStatus>;
 
+    const term = search.trim().toLowerCase();
+    const visible = products.filter((p) => (!active || String(p.active) === active)
+        && (!term || String(p.id) === term || p.name.toLowerCase().includes(term)));
+    // Clamped so deleting the last product of the last page falls back to the previous one.
+    const current = Math.min(page, Math.max(0, Math.ceil(visible.length / PAGE_SIZE) - 1));
+    const first = current * PAGE_SIZE;
+
     return (
         <Page>
             <PageHeader title="Productos" subtitle={`${products.length} productos en el catálogo`}>
@@ -137,6 +150,18 @@ export default function ProductsAdminPage() {
             </PageHeader>
 
             {actionError && <ActionError message={actionError} onDismiss={() => setActionError(null)} />}
+            <div className="mb-4 flex flex-wrap gap-2">
+                <SearchInput className="min-w-48 flex-1 sm:max-w-xs" value={search} aria-label="Buscar productos"
+                    placeholder="Nombre o #" onChange={(e) => { setSearch(e.target.value); setPage(0); }} />
+                <NativeSelect value={active} aria-label="Filtrar por estado"
+                    onChange={(e) => { setActive(e.target.value); setPage(0); }}>
+                    <NativeSelectOption value="">Todos los estados</NativeSelectOption>
+                    <NativeSelectOption value="true">Activo</NativeSelectOption>
+                    <NativeSelectOption value="false">Inactivo</NativeSelectOption>
+                </NativeSelect>
+            </div>
+            {visible.length === 0 ? <EmptyState icon={<SearchXIcon />}
+                title={products.length === 0 ? "Aún no hay productos" : "No hay productos para estos filtros"} /> : <>
             <Card className="py-0">
                 <Table>
                     <TableHeader>
@@ -150,7 +175,7 @@ export default function ProductsAdminPage() {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {products.map((p) => (
+                        {visible.slice(first, first + PAGE_SIZE).map((p) => (
                             <TableRow key={p.id}>
                                 <TableCell className="pl-4 text-muted-foreground tabular-nums">{p.id}</TableCell>
                                 <TableCell>
@@ -180,6 +205,8 @@ export default function ProductsAdminPage() {
                     </TableBody>
                 </Table>
             </Card>
+            <Pagination page={current} pageSize={PAGE_SIZE} total={visible.length} noun="productos" onChange={setPage} />
+            </>}
 
             <Dialog open={editingId !== null} onOpenChange={(open) => { if (!open) closeModal(); }}>
                 <DialogContent className="sm:max-w-lg" aria-describedby={undefined}>

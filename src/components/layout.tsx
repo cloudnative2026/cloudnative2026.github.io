@@ -1,8 +1,9 @@
-import { AlertCircleIcon, Loader2Icon, XIcon } from "lucide-react";
+import { AlertCircleIcon, ChevronLeftIcon, ChevronRightIcon, Loader2Icon, SearchIcon, XIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 
 // Shared page scaffolding: width, header and the loading / error / empty states.
@@ -52,6 +53,40 @@ export function TableSkeleton({ columns, rows = 6 }: { columns: number; rows?: n
                 ))}
             </div>
         </Card>
+    );
+}
+
+// Client-side pager for lists that are already loaded; hidden when everything fits on one page.
+export function Pagination({ page, pageSize, total, noun, onChange }: {
+    page: number;
+    pageSize: number;
+    total: number;
+    noun: string;
+    onChange: (page: number) => void;
+}) {
+    const first = page * pageSize;
+    if (total <= pageSize) return null;
+    return (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-muted-foreground tabular-nums">
+                {first + 1}–{Math.min(first + pageSize, total)} de {total} {noun}
+            </p>
+            <div className="flex gap-2">
+                <Button type="button" variant="outline" size="sm" disabled={page === 0}
+                    onClick={() => onChange(page - 1)}><ChevronLeftIcon />Anterior</Button>
+                <Button type="button" variant="outline" size="sm" disabled={first + pageSize >= total}
+                    onClick={() => onChange(page + 1)}>Siguiente<ChevronRightIcon /></Button>
+            </div>
+        </div>
+    );
+}
+
+export function SearchInput({ className, ...props }: React.ComponentProps<"input">) {
+    return (
+        <div className={cn("relative", className)}>
+            <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input type="search" className="pl-8" {...props} />
+        </div>
     );
 }
 
