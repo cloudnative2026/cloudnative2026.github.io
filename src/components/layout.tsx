@@ -1,8 +1,9 @@
-import { AlertCircleIcon, ChevronLeftIcon, ChevronRightIcon, Loader2Icon, XIcon } from "lucide-react";
+import { AlertCircleIcon, ChevronLeftIcon, ChevronRightIcon, Loader2Icon, SearchIcon, XIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 
 // Shared page scaffolding: width, header and the loading / error / empty states.
@@ -76,6 +77,15 @@ export function Pagination({ page, pageSize, total, noun, onChange }: {
                 <Button type="button" variant="outline" size="sm" disabled={first + pageSize >= total}
                     onClick={() => onChange(page + 1)}>Siguiente<ChevronRightIcon /></Button>
             </div>
+        </div>
+    );
+}
+
+export function SearchInput({ className, ...props }: React.ComponentProps<"input">) {
+    return (
+        <div className={cn("relative", className)}>
+            <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input type="search" className="pl-8" {...props} />
         </div>
     );
 }
