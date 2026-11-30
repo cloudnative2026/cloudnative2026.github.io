@@ -4,6 +4,7 @@ import { bffApi, type Dashboard } from "../api/client";
 import SalesChart from "../components/reports/SalesChart";
 import LeadTimeChart from "../components/reports/LeadTimeChart";
 import TopProductsChart from "../components/reports/TopProductsChart";
+import ReportsSkeleton from "../components/reports/ReportsSkeleton";
 import { hours, money } from "../components/reports/format";
 import { AlertCircleIcon, RefreshCwIcon } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -55,7 +56,7 @@ export default function ReportsPage() {
     }, [days, reload]);
 
     if (!data && error) return <PageStatus error>Error: {error}</PageStatus>;
-    if (!data) return <PageStatus>Cargando reportes…</PageStatus>;
+    if (!data) return <ReportsSkeleton />;
     const k = data.kpis;
 
     const kpis: [string, string][] = [

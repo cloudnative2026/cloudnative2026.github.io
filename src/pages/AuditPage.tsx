@@ -10,7 +10,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { EmptyState, Page as PageLayout, PageHeader, PageStatus } from "@/components/layout";
+import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState, Page as PageLayout, PageHeader } from "@/components/layout";
 
 // ============================================================
 //  Audit Page (Admin) — timeline of events stored by ms-audit
@@ -132,7 +133,23 @@ export default function AuditPage() {
             </Card>
 
             {error && <Alert variant="destructive" className="mb-4"><AlertCircleIcon /><AlertDescription>Error: {error}</AlertDescription></Alert>}
-            {loading && !result ? <PageStatus>Cargando eventos…</PageStatus> : total === 0 ? (
+            {loading && !result ? (
+                <Card role="status" className="py-0">
+                    <span className="sr-only">Cargando eventos…</span>
+                    <div className="divide-y">
+                        {Array.from({ length: 8 }, (_, i) => (
+                            <div key={i} className="grid gap-x-4 gap-y-2 px-4 py-3 sm:grid-cols-[11rem_1fr_auto] sm:items-center">
+                                <Skeleton className="h-3 w-32" />
+                                <div className="flex flex-col gap-2">
+                                    <Skeleton className="h-5 w-40" />
+                                    <Skeleton className="h-3 w-28" />
+                                </div>
+                                <Skeleton className="h-3 w-36" />
+                            </div>
+                        ))}
+                    </div>
+                </Card>
+            ) : total === 0 ? (
                 <EmptyState icon={<HistoryIcon />} title="No hay eventos para estos filtros" />
             ) : (
                 <>
