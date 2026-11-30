@@ -13,7 +13,7 @@ import CatalogPage from "./pages/CatalogPage";
 import OrdersPage from "./pages/OrdersPage";
 import ProductsAdminPage from "./pages/ProductsAdminPage";
 import AuditPage from "./pages/AuditPage";
-import { PageStatus } from "./components/layout";
+import ReportsSkeleton from "./components/reports/ReportsSkeleton";
 
 // Loaded on demand: recharts is only needed by admins on /reports.
 const ReportsPage = lazy(() => import("./pages/ReportsPage"));
@@ -61,7 +61,7 @@ function AppShell() {
                     }
                 />
                 <Route path="/reports" element={<AdminRoute>
-                    <Suspense fallback={<PageStatus>Cargando reportes…</PageStatus>}><ReportsPage /></Suspense>
+                    <Suspense fallback={<ReportsSkeleton />}><ReportsPage /></Suspense>
                 </AdminRoute>} />
                 <Route path="/audit" element={<AdminRoute><AuditPage /></AdminRoute>} />
                 <Route path="/" element={<Navigate to="/catalog" replace />} />
