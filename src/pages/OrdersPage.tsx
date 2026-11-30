@@ -11,13 +11,15 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ActionError, EmptyState, Page, PageHeader, PageStatus, TableSkeleton } from "@/components/layout";
+import { ActionError, EmptyState, Page, PageHeader, PageStatus, Pagination, TableSkeleton } from "@/components/layout";
 import ConfirmDelete from "@/components/ConfirmDelete";
 
 // ============================================================
 //  Orders Page — all orders for Admin, own orders otherwise
 //  GET /api/v1/orders  |  PATCH /{id}/status  |  DELETE /{id}
 // ============================================================
+
+const PAGE_SIZE = 10;
 
 const TRANSITIONS: Record<string, string[]> = {
     CREADO: ["ACEPTADO", "CANCELADO"], ACEPTADO: ["EN_PREPARACION", "CANCELADO"],
@@ -44,6 +46,7 @@ export default function OrdersPage() {
     const [updatingId, setUpdatingId] = useState<number | null>(null);
     const [confirmId, setConfirmId] = useState<number | null>(null);
     const [actionError, setActionError] = useState<string | null>(null);
+    const [page, setPage] = useState(0);
 
     useEffect(() => {
         let cancelled = false;
@@ -106,6 +109,10 @@ export default function OrdersPage() {
     </Page>;
     if (error) return <PageStatus error>Error: {error}</PageStatus>;
 
+    // Clamped so deleting the last order of the last page falls back to the previous one.
+    const current = Math.min(page, Math.max(0, Math.ceil(orders.length / PAGE_SIZE) - 1));
+    const first = current * PAGE_SIZE;
+
     return (
         <Page>
             <PageHeader title={isAdmin ? "Todos los pedidos" : "Mis pedidos"}
@@ -122,6 +129,7 @@ export default function OrdersPage() {
                     <Button asChild className="mt-2"><Link to="/catalog">Ir al catálogo</Link></Button>
                 </EmptyState>
             ) : (
+                <>
                 <Card className="py-0">
                     <Table>
                         <TableHeader>
@@ -137,7 +145,7 @@ export default function OrdersPage() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {orders.map((o) => (
+                            {orders.slice(first, first + PAGE_SIZE).map((o) => (
                                 <TableRow key={o.id} className={cn("align-top", updatingId === o.id && "opacity-50")}
                                     data-state={receiptOrderId === o.id ? "selected" : undefined}>
                                     <TableCell className="pl-4 font-medium tabular-nums">#{o.id}</TableCell>
@@ -195,6 +203,8 @@ export default function OrdersPage() {
                         </TableBody>
                     </Table>
                 </Card>
+                <Pagination page={current} pageSize={PAGE_SIZE} total={orders.length} noun="pedidos" onChange={setPage} />
+                </>
             )}
             {receiptOrderId !== null && <OrderReceipt key={receiptOrderId} orderId={receiptOrderId}
                 onClose={() => setReceiptOrderId(null)} />}
