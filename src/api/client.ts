@@ -104,7 +104,7 @@ export const catalogApi = {
 
 export interface Receipt {
     orderId: number;
-    status: "NOT_REQUESTED" | "PENDING" | "READY";
+    status: "NOT_REQUESTED" | "PENDING" | "READY" | "FAILED";
     number: string | null;
     requestedAt: string | null;
     generatedAt: string | null;
