@@ -105,7 +105,8 @@ export default function ReportsPage() {
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,30rem),1fr))] gap-4">
                 <SalesChart data={data.sales} />
                 <LeadTimeChart data={data.leadTime} />
-                <TopProductsChart data={data.topProducts} />
+                {/* Full row, as wide as the two charts above. */}
+                <TopProductsChart data={data.topProducts} className="col-span-full" />
             </div>
         </Page>
     );

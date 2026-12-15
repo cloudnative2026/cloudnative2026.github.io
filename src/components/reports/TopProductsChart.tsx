@@ -9,10 +9,10 @@ import { money } from "./format";
 const config = { quantity: { label: "Unidades", color: "var(--chart-1)" } } satisfies ChartConfig;
 
 // Units sold per product (cancelled orders excluded), largest first.
-export default function TopProductsChart({ data }: { data: TopProduct[] }) {
+export default function TopProductsChart({ data, className }: { data: TopProduct[]; className?: string }) {
     const rows = data.map(p => ({ ...p, label: p.name ?? `Producto #${p.productId}` }));
     return (
-        <ChartCard title="Productos más vendidos" description="Unidades vendidas en el período"
+        <ChartCard className={className} title="Productos más vendidos" description="Unidades vendidas en el período"
             empty={rows.length === 0 ? "Sin ventas en el período." : null} head={["Producto", "Unidades", "Ventas"]}
             rows={rows.map(p => (
                 <TableRow key={p.productId}><TableCell>{p.label}</TableCell>

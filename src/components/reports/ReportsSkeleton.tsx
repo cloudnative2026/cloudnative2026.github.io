@@ -21,7 +21,7 @@ export default function ReportsSkeleton() {
             </div>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,30rem),1fr))] gap-4">
                 {Array.from({ length: 3 }, (_, i) => (
-                    <Card key={i} className="min-w-0">
+                    <Card key={i} className={i === 2 ? "col-span-full min-w-0" : "min-w-0"}>
                         <CardHeader className="gap-2">
                             <Skeleton className="h-4 w-40" />
                             <Skeleton className="h-3 w-56" />

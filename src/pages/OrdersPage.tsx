@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useIsAdmin, useApiToken } from "../auth/authHelpers";
 import { ordersApi, type Order } from "../api/client";
 import OrderReceipt from "../components/OrderReceipt";
-import { ChevronRightIcon, FileTextIcon, MailWarningIcon, ReceiptIcon, SearchXIcon, Trash2Icon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, ChevronRightIcon, FileTextIcon, MailWarningIcon, ReceiptIcon, SearchXIcon, Trash2Icon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -35,6 +35,36 @@ const STATUS: Record<string, { label: string; badge: "soft" | "warning" | "succe
     CANCELADO: { label: "Cancelado", badge: "destructive" }
 };
 
+const STATUS_ORDER = Object.keys(STATUS);
+const units = (o: Order) => o.items.reduce((n, i) => n + i.quantity, 0);
+
+// Every sortable column maps to a number; status follows the workflow order.
+const SORT_VALUE = {
+    id: (o: Order) => o.id,
+    customerId: (o: Order) => o.customerId,
+    status: (o: Order) => STATUS_ORDER.indexOf(o.status),
+    units,
+    createdAt: (o: Order) => new Date(o.createdAt).getTime(),
+    totalAmount: (o: Order) => o.totalAmount
+};
+type SortKey = keyof typeof SORT_VALUE;
+type Sort = { key: SortKey; desc: boolean };
+
+function SortableHead({ label, column, sort, onSort, className }: {
+    label: string; column: SortKey; sort: Sort; onSort: (column: SortKey) => void; className?: string;
+}) {
+    const active = sort.key === column;
+    const Icon = !active ? ArrowUpDownIcon : sort.desc ? ArrowDownIcon : ArrowUpIcon;
+    return (
+        <TableHead className={className} aria-sort={active ? (sort.desc ? "descending" : "ascending") : undefined}>
+            <button type="button" onClick={() => onSort(column)}
+                className="inline-flex cursor-pointer items-center gap-1 hover:text-foreground/80">
+                {label}<Icon className={cn("size-3.5", !active && "text-muted-foreground/60")} />
+            </button>
+        </TableHead>
+    );
+}
+
 export default function OrdersPage() {
     const getToken = useApiToken();
     const isAdmin = useIsAdmin();
@@ -49,6 +79,13 @@ export default function OrdersPage() {
     const [page, setPage] = useState(0);
     const [search, setSearch] = useState("");
     const [status, setStatus] = useState("");
+    // Newest first by default; clicking a header sorts by it, clicking again flips the direction.
+    const [sort, setSort] = useState<Sort>({ key: "createdAt", desc: true });
+
+    function handleSort(column: SortKey) {
+        setSort((s) => ({ key: column, desc: s.key === column ? !s.desc : false }));
+        setPage(0);
+    }
 
     useEffect(() => {
         let cancelled = false;
@@ -116,6 +153,9 @@ export default function OrdersPage() {
         || `#${o.id}`.includes(term)
         || (isAdmin && String(o.customerId).includes(term))
         || o.items.some((i) => i.product?.name.toLowerCase().includes(term))));
+    const value = SORT_VALUE[sort.key];
+    // Ties fall back to the newest order first.
+    visible.sort((a, b) => (sort.desc ? value(b) - value(a) : value(a) - value(b)) || b.id - a.id);
     // Clamped so deleting the last order of the last page falls back to the previous one.
     const current = Math.min(page, Math.max(0, Math.ceil(visible.length / PAGE_SIZE) - 1));
     const first = current * PAGE_SIZE;
@@ -152,12 +192,12 @@ export default function OrdersPage() {
                     <Table>
                         <TableHeader>
                             <TableRow className="bg-muted/50 hover:bg-muted/50">
-                                <TableHead className="pl-4">Pedido</TableHead>
-                                {isAdmin && <TableHead>Cliente</TableHead>}
-                                <TableHead>Estado</TableHead>
-                                <TableHead>Productos</TableHead>
-                                <TableHead>Fecha</TableHead>
-                                <TableHead className="text-right">Total</TableHead>
+                                <SortableHead label="Pedido" column="id" sort={sort} onSort={handleSort} className="pl-4" />
+                                {isAdmin && <SortableHead label="Cliente" column="customerId" sort={sort} onSort={handleSort} />}
+                                <SortableHead label="Estado" column="status" sort={sort} onSort={handleSort} />
+                                <SortableHead label="Productos" column="units" sort={sort} onSort={handleSort} />
+                                <SortableHead label="Fecha" column="createdAt" sort={sort} onSort={handleSort} />
+                                <SortableHead label="Total" column="totalAmount" sort={sort} onSort={handleSort} className="text-right" />
                                 <TableHead>Boleta</TableHead>
                                 {isAdmin && <TableHead className="pr-4 text-right">Acciones</TableHead>}
                             </TableRow>
@@ -186,7 +226,7 @@ export default function OrdersPage() {
                                         <details className="group">
                                             <summary className="flex cursor-pointer list-none items-center gap-1 text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
                                                 <ChevronRightIcon className="size-3.5 transition-transform group-open:rotate-90" />
-                                                {o.items.reduce((n, i) => n + i.quantity, 0)} unidades
+                                                {units(o)} unidades
                                             </summary>
                                             <ul className="mt-2 flex min-w-48 flex-col gap-1 text-xs">
                                                 {o.items.map(i => <li key={i.productId} className="flex justify-between gap-4">

@@ -1,9 +1,11 @@
 import { ChevronRightIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 // Frame shared by the report charts: title, the chart (or an empty message) and a collapsible data table.
-export default function ChartCard({ title, description, empty, head, rows, children }: {
+export default function ChartCard({ title, description, empty, head, rows, children, className }: {
+    className?: string;
     title: string;
     description: string;
     empty: string | null;
@@ -12,7 +14,7 @@ export default function ChartCard({ title, description, empty, head, rows, child
     children: React.ReactNode;
 }) {
     return (
-        <Card className="min-w-0">
+        <Card className={cn("min-w-0", className)}>
             <CardHeader>
                 <CardTitle>{title}</CardTitle>
                 <CardDescription>{description}</CardDescription>
